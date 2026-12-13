@@ -1,6 +1,6 @@
 /**
  * dsh-plugin-bulk-upgrade 的逻辑自测：在 Node 里用一套最小的 React 桩跑通
- * 「注册 → 逐行检查 → 渲染 → 一键全部更新 → 逐行结果」，不依赖浏览器。
+ * 「注册 → 并发逐行检查 → 渲染 → 一键全部更新 → 逐行结果」，不依赖浏览器。
  *
  * 运行：ELECTRON_RUN_AS_NODE=1 "<electron>" test/render.test.mjs
  */
@@ -98,11 +98,15 @@ function texts(node, out = []) {
  * @param {{clickUpdateAll?: boolean}} plan - 渲染后要不要点「全部更新」。
  */
 async function run(fake, plan = {}) {
-  const calls = { listBundles: 0, listVersions: [], updateBundle: [] }
+  const calls = { listBundles: 0, listVersions: [], updateBundle: [], inFlight: 0, maxInFlight: 0 }
   const manager = {
     async listBundles() { calls.listBundles += 1; return { ok: true, value: fake.bundles } },
     async listVersions(name) {
       calls.listVersions.push(name)
+      calls.inFlight += 1
+      calls.maxInFlight = Math.max(calls.maxInFlight, calls.inFlight)
+      if (fake.delayMs !== undefined) await new Promise(resolve => setTimeout(resolve, fake.delayMs))
+      calls.inFlight -= 1
       const value = fake.versions[name]
       return value === undefined
         ? { ok: false, error: { code: 'network', message: 'ENOTFOUND' } }
@@ -351,6 +355,41 @@ console.log('场景 8：既有一个能装的，也有一个装不了的')
   check('可安装的进主列表', lines.includes('全部更新（1）'), lines)
   check('装不了的同屏说明', lines.includes('需要更新的 DSH'), lines)
   check('统计两类都给', lines.some(line => line.includes('可更新 1 · 装不了 1')), lines)
+}
+
+console.log('场景 9：本插件排在列表最后，最后检查')
+{
+  const { calls, texts: lines } = await run({
+    bundles: [
+      { name: 'alpha', installed: true, update: 'registry', version: '1.0.0' },
+      { name: 'dsh-plugin-bulk-upgrade', installed: true, update: 'registry', version: '0.1.2' },
+      { name: 'beta', installed: true, update: 'registry', version: '2.0.0' },
+    ],
+    versions: {
+      alpha: listed('1.0.0', [version('1.1.0')]),
+      beta: listed('2.0.0', []),
+      'dsh-plugin-bulk-upgrade': listed('0.1.2', []),
+    },
+    update: () => ({ ok: true, value: { from: '1.0.0', to: '1.1.0', step: 'install', result: { application: 'applied' } } }),
+  })
+  check('自己的包最后检查', calls.listVersions[calls.listVersions.length - 1] === 'dsh-plugin-bulk-upgrade', calls.listVersions)
+  check('自己的包仍在列表里', lines.includes('dsh-plugin-bulk-upgrade'), lines)
+  check('自己排在 beta 之后', lines.lastIndexOf('dsh-plugin-bulk-upgrade') > lines.lastIndexOf('beta'), lines)
+}
+
+console.log('场景 10：版本检查并发进行，并发上限 4')
+{
+  const names = ['a1', 'a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8']
+  const versions = {}
+  for (const name of names) versions[name] = listed('1.0.0', [])
+  const { calls } = await run({
+    bundles: names.map(name => ({ name, installed: true, update: 'registry', version: '1.0.0' })),
+    versions,
+    update: () => ({ ok: true, value: {} }),
+    delayMs: 5,
+  })
+  check('并发上限是 4', calls.maxInFlight === 4, calls.maxInFlight)
+  check('每个包都查了一次', calls.listVersions.length === 8, calls.listVersions)
 }
 
 console.log(failures === 0 ? '\n全部通过' : '\n有 ' + failures + ' 项失败')
