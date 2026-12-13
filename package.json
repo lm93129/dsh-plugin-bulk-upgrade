@@ -13,11 +13,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/lm93129/dsh-plugin-bulk-update.git"
+    "url": "git+https://github.com/lm93129/dsh-plugin-bulk-upgrade.git"
   },
-  "homepage": "https://github.com/lm93129/dsh-plugin-bulk-update#readme",
+  "homepage": "https://github.com/lm93129/dsh-plugin-bulk-upgrade#readme",
   "bugs": {
-    "url": "https://github.com/lm93129/dsh-plugin-bulk-update/issues"
+    "url": "https://github.com/lm93129/dsh-plugin-bulk-upgrade/issues"
   },
   "type": "module",
   "main": "lib/index.js",
