@@ -20,6 +20,9 @@
     "url": "https://github.com/lm93129/dsh-plugin-bulk-upgrade/issues"
   },
   "type": "module",
+  "scripts": {
+    "test": "node test/render.test.mjs"
+  },
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",

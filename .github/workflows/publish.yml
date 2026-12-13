@@ -1,0 +1,35 @@
+name: publish
+
+# 打 tag（如 v0.1.0）时发布到 npm。
+# 认证方式：在 npmjs.com 的包设置里配置 Trusted Publisher（可信发布），
+#   仓库填 lm93129/dsh-plugin-bulk-upgrade，工作流文件名填 publish.yml。
+#   这样不需要在仓库里存任何 token，npm 会自动生成 provenance。
+# 如果改用传统令牌，删掉本文件里的说明，在 publish 步骤加：
+#   env: { NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} }
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write   # 可信发布与 provenance 必需
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Node 24 自带 npm 11.x；可信发布要求 npm >= 11.5.1、Node >= 22.14.0。
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: 自测
+        run: npm test
+      - name: 校验 tag 与 package.json 版本一致
+        run: |
+          node -e "const p=require('./package.json');const t=process.env.GITHUB_REF_NAME.replace(/^v/,'');if(p.version!==t){console.error('版本不一致：package.json '+p.version+' / tag '+t);process.exit(1)}"
+      - name: 发布
+        run: npm publish --access public
