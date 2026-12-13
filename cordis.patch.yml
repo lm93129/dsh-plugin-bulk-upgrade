@@ -1,6 +1,6 @@
-# dsh-plugin-bulk-update 的组合包补丁。
+# dsh-plugin-bulk-upgrade 的组合包补丁。
 # 这一行只提供插件身份（宿主端 apply 为空）；插件页上的「批量更新」标签页
 # 完全由浏览器端 lib/client.js 贡献，不占用任何宿主服务。
 - insert:
     - id: bulk-update
-      name: 'dsh-plugin-bulk-update'
+      name: 'dsh-plugin-bulk-upgrade'

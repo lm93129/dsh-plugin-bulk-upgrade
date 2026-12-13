@@ -1,4 +1,4 @@
-# dsh-plugin-bulk-update
+# dsh-plugin-bulk-upgrade
 
 Adds a **Bulk update** tab to the DSH Web GUI's Plugins page: check every registry-installed plugin for a newer version in one go, then upgrade them all with a single click.
 
@@ -27,10 +27,10 @@ Reload the page and the Plugins page gains a **Bulk update** tab.
 ## Uninstall
 
 ```
-dsh plugin remove dsh-plugin-bulk-update
+dsh plugin remove dsh-plugin-bulk-upgrade
 ```
 
-or remove `dsh-plugin-bulk-update` from **Installed** on the Plugins page.
+or remove `dsh-plugin-bulk-upgrade` from **Installed** on the Plugins page.
 
 ## Limits
 

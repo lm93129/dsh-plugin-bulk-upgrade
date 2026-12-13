@@ -1,5 +1,5 @@
 /**
- * dsh-plugin-bulk-update 的逻辑自测：在 Node 里用一套最小的 React 桩跑通
+ * dsh-plugin-bulk-upgrade 的逻辑自测：在 Node 里用一套最小的 React 桩跑通
  * 「注册 → 逐行检查 → 渲染 → 一键全部更新 → 逐行结果」，不依赖浏览器。
  *
  * 运行：ELECTRON_RUN_AS_NODE=1 "<electron>" test/render.test.mjs
@@ -16,7 +16,7 @@ const modules = []
 new Function('window', source)({ __ModuleLoader__: { load: (mod) => { modules.push(mod) } } })
 if (modules.length !== 1) throw new Error('期望注册 1 个模块，实际 ' + modules.length)
 const definition = modules[0]
-if (definition.id !== 'dsh-plugin-bulk-update') throw new Error('模块 id 不对：' + definition.id)
+if (definition.id !== 'dsh-plugin-bulk-upgrade') throw new Error('模块 id 不对：' + definition.id)
 
 /** 两个依赖数组是否相同。 */
 function sameDeps(a, b) {

@@ -1,4 +1,4 @@
-# dsh-plugin-bulk-update
+# dsh-plugin-bulk-upgrade
 
 在 DSH Web GUI 的「插件」页加一个 **批量更新** 标签页：一次检查所有从注册表安装的插件有没有新版本，然后一键把它们全部升级。
 
@@ -27,10 +27,10 @@ dsh plugin add <本目录的绝对路径>
 ## 卸载
 
 ```
-dsh plugin remove dsh-plugin-bulk-update
+dsh plugin remove dsh-plugin-bulk-upgrade
 ```
 
-或在插件页「已安装」里找到 `dsh-plugin-bulk-update` 移除。
+或在插件页「已安装」里找到 `dsh-plugin-bulk-upgrade` 移除。
 
 ## 限制
 
