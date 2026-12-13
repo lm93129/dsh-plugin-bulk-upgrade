@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-bulk-upgrade",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Plugins page tab that checks every registry-installed plugin for a newer version and upgrades them all at once",
   "keywords": [
     "dsh",
