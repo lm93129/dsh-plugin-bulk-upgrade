@@ -95,7 +95,7 @@ function texts(node, out = []) {
 /**
  * 跑一个场景：注册插件、渲染、等异步落定、按需点击按钮，再等落定。
  * @param {{bundles: any[], versions: Record<string, any>, update?: (name: string, to: string, options: any) => any}} fake - 假的宿主答复。
- * @param {{clickUpdateAll?: boolean}} plan - 渲染后要不要点「全部更新」。
+ * @param {{clickUpdateAll?: boolean, autoCheck?: boolean}} plan - 渲染后要不要点「检查更新」（默认点）与「全部更新」。
  */
 async function run(fake, plan = {}) {
   const calls = { listBundles: 0, listVersions: [], updateBundle: [], inFlight: 0, maxInFlight: 0 }
@@ -172,6 +172,14 @@ async function run(fake, plan = {}) {
 
   render()
   await settle()
+
+  if (plan.autoCheck !== false) {
+    const check = findButton(tree, '检查更新')
+    if (check === undefined) throw new Error('没找到「检查更新」按钮')
+    if (check.props.disabled === true) throw new Error('「检查更新」按钮是禁用的')
+    check.props.onClick()
+    await settle()
+  }
 
   if (plan.clickUpdateAll === true) {
     const button = findButton(tree, '全部更新')
@@ -390,6 +398,20 @@ console.log('场景 10：版本检查并发进行，并发上限 4')
   })
   check('并发上限是 4', calls.maxInFlight === 4, calls.maxInFlight)
   check('每个包都查了一次', calls.listVersions.length === 8, calls.listVersions)
+}
+
+console.log('场景 11：进页面不自动检查，点按钮才开始')
+{
+  const { calls, texts: lines } = await run({
+    bundles: [{ name: 'alpha', installed: true, update: 'registry', version: '1.0.0' }],
+    versions: { alpha: listed('1.0.0', [version('1.1.0')]) },
+    update: () => ({ ok: true, value: {} }),
+  }, { autoCheck: false })
+  check('没有读取插件列表', calls.listBundles === 0, calls.listBundles)
+  check('没有检查任何版本', calls.listVersions.length === 0, calls.listVersions)
+  check('提示先点检查更新', lines.some(line => line.includes('还没有检查')), lines)
+  check('按钮文案是检查更新', lines.includes('检查更新'), lines)
+  check('没有列表行', !lines.includes('已是最新') && !lines.includes('可更新'), lines)
 }
 
 console.log(failures === 0 ? '\n全部通过' : '\n有 ' + failures + ' 项失败')
