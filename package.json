@@ -1,0 +1,41 @@
+{
+  "name": "dsh-plugin-bulk-update",
+  "version": "0.1.0",
+  "description": "Plugins page tab that checks every registry-installed plugin for a newer version and upgrades them all at once",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "plugin-manager",
+    "update",
+    "bulk-update",
+    "cordis"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "README.zh.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.3.0-rc.1"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  }
+}
