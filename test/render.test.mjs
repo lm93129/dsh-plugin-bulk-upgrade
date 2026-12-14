@@ -100,7 +100,12 @@ function texts(node, out = []) {
 async function run(fake, plan = {}) {
   const calls = { listBundles: 0, listVersions: [], updateBundle: [], inFlight: 0, maxInFlight: 0 }
   const manager = {
-    async listBundles() { calls.listBundles += 1; return { ok: true, value: fake.bundles } },
+    async listBundles() {
+      calls.listBundles += 1
+      // 批量更新结束后还会再读一次列表做复核，那里看到的是更新后的状态。
+      const value = calls.listBundles === 1 || fake.bundlesAfter === undefined ? fake.bundles : fake.bundlesAfter
+      return { ok: true, value }
+    },
     async listVersions(name) {
       calls.listVersions.push(name)
       calls.inFlight += 1
@@ -258,6 +263,8 @@ console.log('场景 2：全部更新成功')
   check('带上了 requestId', typeof calls.updateBundle[0].options.requestId === 'string' && calls.updateBundle[0].options.requestId.length > 8)
   check('两行都显示已更新', countOf(lines, '已更新') === 2, lines)
   check('汇总 2 个成功', lines.includes('本次完成：成功 2 个，失败 0 个'), lines)
+  check('批量后复核又读了一次插件列表', calls.listBundles === 2, calls.listBundles)
+  check('全都即时生效时不出重启提醒', !lines.some(line => line.includes('重启 DSH 后才会生效')), lines)
 }
 
 console.log('场景 3：一个成功、一个失败（安装失败并回滚）、一个需要重启')
@@ -292,7 +299,9 @@ console.log('场景 3：一个成功、一个失败（安装失败并回滚）�
   }, { clickUpdateAll: true })
   check('重启提示', lines.includes('已更新，重启后生效'), lines)
   check('失败行带原因', lines.some(line => line.startsWith('更新失败：网络错误')), lines)
-  check('汇总 2 成功 1 失败', lines.includes('本次完成：成功 2 个，失败 1 个'), lines)
+  check('汇总把需重启单列', lines.includes('本次完成：成功 1 个，失败 1 个，需重启 1 个'), lines)
+  check('提醒里点名要重启的插件和原因', lines.includes('alpha（本 profile 未启用 HMR）'), lines)
+  check('全是 no-hmr 时用整批口径', lines.includes('本 profile 未启用 HMR，本次更新的 1 个插件都要重启 DSH 后生效'), lines)
 }
 
 console.log('场景 4：没有从注册表安装的插件')
@@ -412,6 +421,56 @@ console.log('场景 11：进页面不自动检查，点按钮才开始')
   check('提示先点检查更新', lines.some(line => line.includes('还没有检查')), lines)
   check('按钮文案是检查更新', lines.includes('检查更新'), lines)
   check('没有列表行', !lines.includes('已是最新') && !lines.includes('可更新'), lines)
+}
+
+console.log('场景 12：重启原因不止「没启用 HMR」时逐条说明')
+{
+  const { texts: lines } = await run({
+    bundles: [
+      { name: 'alpha', installed: true, update: 'registry', version: '1.0.0' },
+      { name: 'beta', installed: true, update: 'registry', version: '2.0.0' },
+    ],
+    versions: {
+      alpha: listed('1.0.0', [version('1.1.0')]),
+      beta: listed('2.0.0', [version('2.1.0')]),
+    },
+    update: (name) => ({
+      ok: true,
+      value: {
+        from: '0.0.0',
+        to: '0.0.1',
+        step: 'install',
+        result: { application: 'restart-required', restartReason: name === 'alpha' ? 'host-module' : 'unmanaged-plugin' },
+      },
+    }),
+  }, { clickUpdateAll: true })
+  check('整批口径的重启提醒', lines.includes('2 个插件已更新，重启 DSH 后才会生效'), lines)
+  check('逐个点名宿主模块', lines.some(line => line.includes('alpha（改到了 DSH 宿主模块）')), lines)
+  check('逐个点名列表外的插件', lines.some(line => line.includes('beta（插件跑在插件列表之外）')), lines)
+  check('汇总单列需重启两个', lines.includes('本次完成：成功 0 个，失败 0 个，需重启 2 个'), lines)
+}
+
+console.log('场景 13：更新完复核，发现插件装上了却没运行')
+{
+  const before = [{
+    name: 'alpha', installed: true, update: 'registry', version: '1.0.0', enabled: true,
+    rows: [{ rowId: 'alpha', moduleName: 'alpha', entryId: 'alpha' }], overrides: [],
+  }]
+  const after = [{
+    name: 'alpha', installed: true, update: 'registry', version: '1.1.0', enabled: true,
+    rows: [{ rowId: 'alpha', moduleName: 'alpha' }], overrides: [],
+    error: { code: 'operation-error', diagnostic: '组合包补丁加载失败' },
+  }]
+  const { texts: lines } = await run({
+    bundles: before,
+    bundlesAfter: after,
+    versions: { alpha: listed('1.0.0', [version('1.1.0')]) },
+    update: () => ({ ok: true, value: { from: '1.0.0', to: '1.1.0', step: 'install', result: { application: 'applied' } } }),
+  }, { clickUpdateAll: true })
+  check('行内给出未运行及原因', lines.includes('未运行：操作失败：组合包补丁加载失败'), lines)
+  check('提醒里统计未运行', lines.includes('1 个插件已装上但没运行起来'), lines)
+  check('提醒里点名未运行的插件', lines.includes('alpha（操作失败：组合包补丁加载失败）'), lines)
+  check('未运行不算成「已更新」', !lines.includes('已更新'), lines)
 }
 
 console.log(failures === 0 ? '\n全部通过' : '\n有 ' + failures + ' 项失败')
